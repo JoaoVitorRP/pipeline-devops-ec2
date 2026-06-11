@@ -1,14 +1,29 @@
+# Versão da linguagem do CloudFormation que a AWS deve usar para ler este arquivo
 AWSTemplateFormatVersion: "2010-09-09"
+# Recursos que serão criados na nuvem
 Resources:
+  # Nome escolhido para identificar a máquina virtual no script
   ServidorWebSite:
+    # Tipo do recurso (nesse caso, uma instância do ec2)
     Type: AWS::EC2::Instance
+    # Propriedades e configurações específicas da máquina virtual
     Properties:
+      # Sistema Operacional da máquina
       ImageId: ami-0c101f26f147fa7fd
+      # Tamanho do hardware
       InstanceType: t2.micro
+      # Vincula a chave pública SSH para permitir o acesso (chave padrão do Learner Lab)
       KeyName: vockey
+      # Regras de firewall, fazendo um link direto com o recurso GrupoSegurancaWeb, definido mais abaixo
       SecurityGroupIds:
         - !Ref GrupoSegurancaWeb
+      # Script de automação executado pelo Linux assim que a máquina liga pela primeira vez
       UserData:
+        # yum update -y: Atualiza todos os pacotes de segurança instalados no sistema operacional
+        # yum install -y httpd: Instala o servidor web Apache
+        # systemctl start httpd: Inicializa o serviço do servidor Apache imediatamente
+        # systemctl enable httpd: Configura o Apache para inicializar sozinho caso a máquina EC2 seja reiniciada
+        # chmod -R 777 /var/www/html: Dá permissão total na pasta padrão do Apache para que o pipeline do GitHub Actions consiga gravar os arquivos do site via SSH/SCP
         Fn::Base64: !Sub |
           #!/bin/bash
           yum update -y
@@ -17,15 +32,22 @@ Resources:
           systemctl enable httpd
           chmod -R 777 /var/www/html
 
+  # Nome escolhido para identificar o firewall no script
   GrupoSegurancaWeb:
+    # Informa à AWS que queremos criar um Security Group (Firewall)
     Type: AWS::EC2::SecurityGroup
+    # Propriedades de configuração do firewall
     Properties:
+      # Descrição do objetivo deste grupo de segurança
       GroupDescription: Permite acesso HTTP (site) e SSH (deploy)
+      # Define o que tem permissão para acessar a máquina
       SecurityGroupIngress:
+        # Permite o acesso ao site pelo navegador
         - IpProtocol: tcp
           FromPort: 80
           ToPort: 80
           CidrIp: 0.0.0.0/0
+        # Permite a conexão do pipeline do GitHub Actions para fazer o upload dos arquivos
         - IpProtocol: tcp
           FromPort: 22
           ToPort: 22

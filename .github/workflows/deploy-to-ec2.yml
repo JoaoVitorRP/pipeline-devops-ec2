@@ -1,23 +1,37 @@
+# Nome do pipeline que será exibido na aba "Actions" do GitHub
 name: Deploy to EC2
 
+# Gatilho que vai disparar a automação
 on:
   push:
+    # O pipeline só vai rodar quando houver um push na branch "main"
     branches:
       - main
 
+# O que o pipeline realmente vai fazer
 jobs:
+  # Conjunto de tarefas chamado "deploy"
   deploy:
+    # Especifica que o GitHub deve criar uma máquina virtual temporária com o Ubuntu mais recente para rodar os comandos
     runs-on: ubuntu-latest
 
+    # Lista de passos sequenciais que a máquina virtual vai executar
     steps:
+      # Passo 1: Baixa o código do repositório para dentro da máquina virtual temporária do GitHub
       - name: Checkout code
         uses: actions/checkout@v6
 
+      # Passo 2: Conecta no servidor via SSH e copia os arquivos do site via SCP
       - name: Copy files to EC2 via SCP
         uses: appleboy/scp-action@v1
         with:
+          # Injeta o IP público atual da instância ec2, que está salvo no GitHub Secrets
           host: ${{ secrets.EC2_HOST }}
+          # Usuário padrão do sistema operacional Amazon Linux para a conexão
           username: ec2-user
+          # Injeta o conteúdo do arquivo da SSH Key do Learner Lab guardado no GitHub Secrets
           key: ${{ secrets.EC2_SSH_KEY }}
+          # Define a origem dos arquivos (nesse caso pega tudo o que está na raiz do projeto)
           source: "./*"
+          # Define o destino exato dentro do servidor Linux, que é a pasta pública do Apache
           target: "/var/www/html/"
